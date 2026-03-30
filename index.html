@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Object Capabilities & the Decentralized Web</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Space+Mono:ital,wght@0,400;0,700;1,400&family=Syne:wght@400;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+  </head>
+  <body>
+    <div id="app">
+      <div id="deck"></div>
+      <nav id="controls">
+        <button id="btn-prev" aria-label="Previous slide">&#8592;</button>
+        <div id="progress">
+          <span id="slide-current">1</span>
+          <span id="slide-sep">/</span>
+          <span id="slide-total">1</span>
+        </div>
+        <button id="btn-next" aria-label="Next slide">&#8594;</button>
+      </nav>
+      <div id="slide-dots"></div>
+    </div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
