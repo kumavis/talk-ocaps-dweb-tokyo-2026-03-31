@@ -188,7 +188,76 @@ const result = await getServer()
     kind: "content",
     title: "most <span class='rainbow'>smart contract code</span> is auth.\nmost auth logic <span class='rainbow'>is custom</span>.\nmost custom auth has <span class='rainbow'>bugs</span>.",
     body: `<p>the majority of Ethereum smart contract code —<br>and vulnerabilities — is hand-rolled authorization</p>`,
-    note: "the Delegator framework replaces it with ocaps",
+  },
+
+  {
+    kind: "content",
+    title: "MetaMask <span class='rainbow'>Delegation Framework</span>",
+    body: `
+      <ul>
+        <li>smart account + contract library — ERC-7710 / ERC-7715</li>
+        <li>replaces custom auth with chainable <strong>caveats</strong> (attenuations)</li>
+        <li>signed offchain, enforced onchain</li>
+        <li>composable, revocable</li>
+      </ul>
+    `,
+  },
+
+  {
+    kind: "code",
+    title: "typical NFT — <span class='rainbow'>hand-rolled auth</span>",
+    lang: "solidity",
+    note: "every function is mostly auth. mint and transfer are two lines each — the rest is access control.",
+    code: `contract MonkeyNFT is ERC721, Ownable {
+
+  // core functionality
+  function transferFrom(address from, address to, uint256 id) public override {
+    ...
+  }
+
+  // custom auth logic
+  function allowTransferFrom(address op, address from, uint256 id) public {
+    ...
+  }
+  function revokeTransferFrom(address op, address from, uint256 id) public {
+    ...
+  }
+  function allowTransferFromWithExpiration(address op, address from, uint256 id, uint256 expiration) public {
+    ...
+  }
+  function revokeTransferFromWithExpiration(address op, address from, uint256 id, uint256 expiration) public {
+    ...
+  }
+  ...
+
+}`,
+  },
+
+  {
+    kind: "code",
+    title: "with <span class='rainbow'>Delegation Framework</span> — just business logic",
+    lang: "solidity",
+    note: "merkle proofs, wallet limits, operator allowlists, sale timing → all caveats",
+    code: `contract MonkeyNFT is ERC721, DelegationFramework {
+
+  // core functionality only
+  function transferFrom(
+    address from, address to, uint256 id
+  ) public override {
+    ...
+  }
+    
+}
+`,
+  },
+
+  {
+    kind: "quote",
+    title: "MetaMask Delegation Toolkit launch, 2024",
+    body: `Eliminate the need for custom delegation code in your contract.<br>
+Focus on your dapp's core logic and achieve up to a<br>
+<strong>95% reduction</strong> in smart contract code.`,
+    note: "Ethereum going ocap-native",
   },
 
   // // ── 15. AI Agents ───────────────────────────────────────────────────

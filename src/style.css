@@ -294,6 +294,7 @@ html, body {
 .slide__code .str { color: #66ffaa; }   /* green      ← #00ff88 family */
 .slide__code .cm  { color: #555;    font-style: italic; }
 .slide__code .fn  { color: #ffd966; }   /* yellow     ← #ffee00 family */
+.slide__code .typ { color: #ff8866; }   /* orange-red ← #ff8800 family */
 .slide__code .val { color: #ff99cc; }   /* pink       ← #ff0066 family */
 
 /* ── Split slide ────────────────────────────────────────────────────── */

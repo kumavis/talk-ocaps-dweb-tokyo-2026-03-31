@@ -39,21 +39,38 @@ function escapeHtml(s: string): string {
     .replace(/"/g, "&quot;");
 }
 
-function renderCode(code: string): string {
+function renderCode(code: string, lang?: string): string {
   // Apply highlights in an order that avoids span-tag collisions.
   // After escapeHtml, double-quotes become &quot; so string literals
   // won't be confused with HTML attribute quotes in injected spans.
-  return escapeHtml(code)
+  let out = escapeHtml(code)
     .replace(
       /(&quot;.*?&quot;|'[^']*'|`[^`]*`)/g,
       "<span class='str'>$1</span>"
     )
-    .replace(/(\/\/.*)/g, "<span class='cm'>$1</span>")
-    .replace(
-      /\b(import|export|from|const|let|var|function|return|await|async|new|if|else|for|of|in)\b/g,
-      "<span class='kw'>$1</span>"
-    )
-    .replace(/\b(\w+)\s*\(/g, "<span class='fn'>$1</span>(");
+    .replace(/(\/\/.*)/g, "<span class='cm'>$1</span>");
+
+  if (lang === "solidity") {
+    out = out
+      .replace(
+        /\b(pragma|solidity|contract|is|function|modifier|event|emit|mapping|require|returns?|public|private|internal|external|view|pure|payable|memory|storage|calldata|virtual|override|constant|immutable|if|else|for|while|new|import|using|struct|enum|interface|abstract|library)\b/g,
+        "<span class='kw'>$1</span>"
+      )
+      .replace(
+        /\b(address|uint256|uint|int|bool|string|bytes\d*)\b/g,
+        "<span class='typ'>$1</span>"
+      )
+      .replace(/\b(\w+)\s*\(/g, "<span class='fn'>$1</span>(");
+  } else {
+    out = out
+      .replace(
+        /\b(import|export|from|const|let|var|function|return|await|async|new|if|else|for|of|in)\b/g,
+        "<span class='kw'>$1</span>"
+      )
+      .replace(/\b(\w+)\s*\(/g, "<span class='fn'>$1</span>(");
+  }
+
+  return out;
 }
 
 // ── Orbit animation ───────────────────────────────────────────────────────────
@@ -221,7 +238,7 @@ function buildSlideEl(slide: Slide): HTMLElement {
     inner.innerHTML = `
       <h2 class="slide__title">${titleHtml}</h2>
       ${noteHtml}
-      <pre class="slide__code"><code>${renderCode(slide.code ?? "")}</code></pre>
+      <pre class="slide__code"><code>${renderCode(slide.code ?? "", slide.lang)}</code></pre>
     `;
   } else if (slide.kind === "split") {
     inner.innerHTML = `
