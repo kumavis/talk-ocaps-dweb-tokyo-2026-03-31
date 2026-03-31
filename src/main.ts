@@ -67,16 +67,16 @@ let orbitRaf: number | null = null;
 
 interface Pt { x: number; y: number }
 
-function lerpColorAlpha(t: number, alpha: number): string {
+function lerpColorAlpha(t: number, alpha: number, brightness = 1.0): string {
   t = ((t % 1) + 1) % 1;
   const idx = t * RAINBOW.length;
   const i = Math.floor(idx);
   const f = idx - i;
   const c1 = RAINBOW[i % RAINBOW.length];
   const c2 = RAINBOW[(i + 1) % RAINBOW.length];
-  const r = Math.round(parseInt(c1.slice(1,3),16) + (parseInt(c2.slice(1,3),16) - parseInt(c1.slice(1,3),16)) * f);
-  const g = Math.round(parseInt(c1.slice(3,5),16) + (parseInt(c2.slice(3,5),16) - parseInt(c1.slice(3,5),16)) * f);
-  const b = Math.round(parseInt(c1.slice(5,7),16) + (parseInt(c2.slice(5,7),16) - parseInt(c1.slice(5,7),16)) * f);
+  const r = Math.round((parseInt(c1.slice(1,3),16) + (parseInt(c2.slice(1,3),16) - parseInt(c1.slice(1,3),16)) * f) * brightness);
+  const g = Math.round((parseInt(c1.slice(3,5),16) + (parseInt(c2.slice(3,5),16) - parseInt(c1.slice(3,5),16)) * f) * brightness);
+  const b = Math.round((parseInt(c1.slice(5,7),16) + (parseInt(c2.slice(5,7),16) - parseInt(c1.slice(5,7),16)) * f) * brightness);
   return `rgba(${r},${g},${b},${alpha.toFixed(3)})`;
 }
 
@@ -147,15 +147,14 @@ function startOrbit(canvas: HTMLCanvasElement): void {
     if (trail.length > 1) {
       for (let i = 1; i < trail.length; i++) {
         const age = (trail[i].ts - trail[0].ts) / (trail[trail.length - 1].ts - trail[0].ts + 1);
-        const alpha = age * 0.7;
+        const brightness = age * 0.7;
         const lineWidth = 1.5 + age * 5;
         ctx.beginPath();
         ctx.moveTo(trail[i - 1].x, trail[i - 1].y);
         ctx.lineTo(trail[i].x, trail[i].y);
-        ctx.strokeStyle = lerpColorAlpha(trail[i].t, alpha);
+        ctx.strokeStyle = lerpColorAlpha(trail[i].t, 1.0, brightness);
         ctx.lineWidth = lineWidth;
         ctx.lineCap = "round";
-        ctx.lineJoin = "round";
         ctx.stroke();
       }
     }
@@ -344,8 +343,11 @@ function updateUI(): void {
   const dots = dotsContainer.querySelectorAll(".dot");
   dots.forEach((d, i) => d.classList.toggle("dot--active", i === current));
 
-  if (current === 0 && orbitCanvas) {
-    startOrbit(orbitCanvas);
+  const slideEls = deck.querySelectorAll<HTMLElement>(".slide");
+  const currentCanvas = slideEls[current]?.querySelector<HTMLCanvasElement>(".slide__orbit") ?? null;
+  if (currentCanvas) {
+    orbitCanvas = currentCanvas;
+    startOrbit(currentCanvas);
   } else {
     stopOrbit();
   }
