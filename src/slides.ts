@@ -8,162 +8,185 @@ export interface Slide {
   code?: string;
   lang?: string;
   note?: string;
-  accent?: string; // CSS color override for slide accent
+  accent?: string;
 }
 
 export const slides: Slide[] = [
+  // ── 1. Title ────────────────────────────────────────────────────────
   {
     kind: "title",
-    title: "Object Capabilities\n& the Decentralized Web",
-    subtitle: "Building secure, composable systems without central authority",
-    accent: "#00e5ff",
+    title: "distributed\nobject capabilities",
+    subtitle: "passing authority across machines",
   },
+
+  // ── 2. What is a capability ─────────────────────────────────────────
   {
     kind: "content",
-    title: "The Problem",
+    title: "a capability is\nsomething you can do",
     body: `
       <ul>
-        <li>Traditional access control relies on <strong>identity</strong> — who you are</li>
-        <li>Central authorities become single points of failure and trust</li>
-        <li>Permissions are ambient: any code can reach any resource</li>
-        <li>The confused deputy problem: code acts on behalf of callers without knowing it</li>
+        <li>edit a document</li>
+        <li>send a message</li>
+        <li>make a web request</li>
       </ul>
     `,
   },
-  {
-    kind: "quote",
-    title: "The Principle of Least Authority",
-    body: `"Every program and every user of the system should operate using the least set of privileges necessary to complete the job."`,
-    subtitle: "— Saltzer & Schroeder, 1975",
-  },
-  {
-    kind: "content",
-    title: "What is an Object Capability?",
-    body: `
-      <ul>
-        <li>A <strong>capability</strong> is an unforgeable token that bundles both a <em>reference</em> and <em>permission</em></li>
-        <li>If you hold a capability, you can use it — no separate permission check needed</li>
-        <li>Capabilities are <strong>only shared by those who already possess them</strong></li>
-        <li>No ambient authority: you can only do what your capabilities allow</li>
-      </ul>
-    `,
-    accent: "#ff6b6b",
-  },
+
+  // ── 3. Object capabilities ──────────────────────────────────────────
   {
     kind: "code",
-    title: "Capabilities in Code",
-    body: "A capability is just an object reference — possession equals permission.",
-    code: `// Traditional: ambient authority
-import fs from "node:fs";
-fs.readFile("/etc/passwd"); // anyone can reach this
+    title: "represent them as objects",
+    note: "possession of the object = possession of the authority",
+    code: `const fs = new FileSystem("/home/alice")
 
-// Object Capability: explicit delegation
-function createFileReader(path: string): () => string {
-  // The capability is the closure — unforgeable, delegatable
-  return () => fs.readFileSync(path, "utf8");
+fs.read("notes.txt")
+fs.write("notes.txt", "hello world")
+fs.list(".")`,
+  },
+
+  // ── 4. Distributed ──────────────────────────────────────────────────
+  {
+    kind: "content",
+    title: "across processes.\nacross machines.",
+    body: `<p>the object travels — the authority travels with it</p>`,
+  },
+
+  // ── 5. Delegation ───────────────────────────────────────────────────
+  {
+    kind: "code",
+    title: "delegation",
+    note: "alice passes it to bob. now bob has it.",
+    code: `const fs = new FileSystem("/home/alice")
+
+// pass the object — pass the authority
+bob.receive(fs)
+
+// bob has full access
+await fs.write("shared.txt", "hello")`,
+  },
+
+  // ── 6. Attenuation ──────────────────────────────────────────────────
+  {
+    kind: "code",
+    title: "attenuation",
+    note: "wrap it. restrict it.",
+    code: `function readOnly(fs) {
+  return {
+    read: (path) => fs.read(path),
+    list: (path) => fs.list(path),
+    // write — intentionally omitted
+  }
 }
 
-// Caller receives only what they need
-const readConfig = createFileReader("./config.json");
-readConfig(); // ✓ permitted
-// fs.readFile("/etc/passwd") // ✗ not in scope`,
-    lang: "typescript",
+bob.receive(readOnly(fs))
+
+// bob.write(...)  — not even a method`,
   },
-  {
-    kind: "content",
-    title: "The Decentralized Web",
-    body: `
-      <ul>
-        <li><strong>Content addressing</strong> — data identified by what it is, not where it lives</li>
-        <li>No single server: data lives across a peer-to-peer network</li>
-        <li>Cryptographic verification replaces trusted intermediaries</li>
-        <li>Users own their data and identity</li>
-      </ul>
-    `,
-    accent: "#a78bfa",
-  },
-  {
-    kind: "split",
-    title: "Centralized vs. Decentralized",
-    body: `
-      <div class="split-col">
-        <h3>Centralized</h3>
-        <ul>
-          <li>Single authority grants access</li>
-          <li>URL = location (breaks when server moves)</li>
-          <li>Platform controls your data</li>
-          <li>Scale via replication</li>
-        </ul>
-      </div>
-      <div class="split-col">
-        <h3>Decentralized</h3>
-        <ul>
-          <li>Capability = access (no middleman)</li>
-          <li>CID = content (permanent, verifiable)</li>
-          <li>You own your keys, you own your data</li>
-          <li>Scale via distribution</li>
-        </ul>
-      </div>
-    `,
-  },
+
+  // ── 7. Revocation ───────────────────────────────────────────────────
   {
     kind: "code",
-    title: "UCANs: Capabilities on the DWeb",
-    body: "UCAN — User Controlled Authorization Networks — bring ocaps to decentralized systems via signed JWTs.",
-    code: `import { delegate } from "@ucans/ucans";
+    title: "revocation",
+    note: "a common form of attenuation — take it back.",
+    code: `const { proxy, revoke } = Proxy.revocable(fs, {})
 
-// Alice delegates read access to Bob
-const ucan = await delegate({
-  issuer: alice,          // Alice signs
-  audience: bob.did(),    // Bob receives
-  capabilities: [{
-    with: "ipfs://bafy...",
-    can: "store/get",
-  }],
-  expiration: Math.floor(Date.now() / 1000) + 3600, // 1h TTL
-  proofs: [],             // Alice's own proof chain
-});
+charlie.receive(proxy)
 
-// Bob can further delegate a subset to Carol
-const subUcan = await delegate({
-  issuer: bob,
-  audience: carol.did(),
-  capabilities: [{ with: "ipfs://bafy...", can: "store/get" }],
-  proofs: [ucan],         // chain of trust
-});`,
-    lang: "typescript",
-    accent: "#34d399",
+// any time later
+revoke()
+
+// charlie.read(...)  — TypeError: revoked`,
   },
+
+  // ── 8. Coarse-grained HTTP access ───────────────────────────────────
   {
     kind: "content",
-    title: "Why They Belong Together",
-    body: `
-      <ul>
-        <li><strong>Ocaps</strong> solve the authorization model — no ambient authority</li>
-        <li><strong>DWeb</strong> solves the infrastructure model — no central server</li>
-        <li>Together: systems where security and ownership are <em>structural</em>, not policy</li>
-        <li>Auditable delegation chains, offline-capable, peer-to-peer by default</li>
-      </ul>
-    `,
-    accent: "#fbbf24",
+    title: "API keys are\nall-or-nothing",
+    body: `<p>giving CI your GitHub token to publish a single package —<br>it now has full repo and org access</p>`,
+    note: "attenuation gives you scalpel precision instead",
   },
+
+  // ── 9. Third-party handoff ──────────────────────────────────────────
+  {
+    kind: "code",
+    title: "third-party handoff",
+    note: "skip the re-auth dance",
+    code: `// HTTP: credentials re-sent at each hop
+//   serviceA → credentials → serviceB → re-auth → resourceC
+
+// ocap: just pass the reference
+serviceA.forward(resourceC, serviceB)
+
+// serviceB holds the capability — no re-auth needed`,
+  },
+
+  // ── 10. Promise pipelining ──────────────────────────────────────────
+  {
+    kind: "code",
+    title: "promise pipelining",
+    note: "3 round trips → 1",
+    code: `// naive: 3 sequential round trips
+const server  = await getServer()
+const service = await server.getService()
+const result  = await service.call(args)
+
+// pipelined: messages sent without waiting
+const result = await getServer()
+                     .getService()
+                     .call(args)`,
+  },
+
+  // ── 11. Reality check ───────────────────────────────────────────────
   {
     kind: "content",
-    title: "Key Projects to Explore",
+    title: "infrastructure is\noptimized for HTTP",
+    body: `<p>the internet was built for dissemination —<br>serving documents to many clients at scale</p>`,
+    note: "not for passing authority between agents",
+  },
+
+  // ── 12. Cap'n Proto ─────────────────────────────────────────────────
+  {
+    kind: "content",
+    title: "Cap'n Proto",
     body: `
       <ul>
-        <li><strong>UCAN</strong> — ucans.org — delegatable capabilities as signed tokens</li>
-        <li><strong>IPFS</strong> — ipfs.tech — content-addressed distributed storage</li>
-        <li><strong>Spritely</strong> — spritely.institute — ocap networking for the open web</li>
-        <li><strong>Wasm + WASI</strong> — capability-safe sandboxing at the module level</li>
-        <li><strong>Deno</strong> — deny-by-default permissions in a JS runtime</li>
+        <li>object references over the wire</li>
+        <li>promise pipelining built-in</li>
+        <li>third-party handoff</li>
+        <li>performance-oriented binary serialization</li>
+        <li>compile-time schemas</li>
       </ul>
     `,
   },
+
+  // ── 13. OCapN ───────────────────────────────────────────────────────
   {
-    kind: "title",
-    title: "Thank You",
-    subtitle: "Questions? Find these slides at github.com/your-handle/talk-ocaps-dweb",
-    accent: "#00e5ff",
+    kind: "content",
+    title: "OCapN",
+    body: `
+      <ul>
+        <li>open protocol for distributed capabilities</li>
+        <li>schema-free</li>
+        <li>transport-agnostic</li>
+        <li>promise pipelining</li>
+        <li>third-party handoff</li>
+      </ul>
+    `,
+  },
+
+  // ── 14. Security case study ─────────────────────────────────────────
+  {
+    kind: "content",
+    title: "most auth logic is custom.\nmost custom auth has bugs.",
+    body: `<p>the majority of Ethereum smart contract code —<br>and vulnerabilities — is hand-rolled authorization</p>`,
+    note: "the Delegator framework replaces it with ocaps",
+  },
+
+  // ── 15. AI Agents ───────────────────────────────────────────────────
+  {
+    kind: "content",
+    title: "give them only\nwhat they need",
+    body: `<p>an agent asked to read a file should not be able to delete it</p>`,
+    note: "principle of least authority, applied",
   },
 ];
