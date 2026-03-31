@@ -16,13 +16,14 @@ export const slides: Slide[] = [
   {
     kind: "title",
     title: "distributed\nobject capabilities",
-    subtitle: "passing authority across machines",
+    subtitle: "threading authority across machines",
+    accent: "dweb tokyo / march 2026",
   },
 
   // ── 2. What is a capability ─────────────────────────────────────────
   {
     kind: "content",
-    title: "a capability is\nsomething you can do",
+    title: `a <span class="rainbow">capability</span> is\nsomething you can do`,
     body: `
       <ul>
         <li>edit a document</li>
@@ -35,95 +36,98 @@ export const slides: Slide[] = [
   // ── 3. Object capabilities ──────────────────────────────────────────
   {
     kind: "code",
-    title: "represent them as objects",
+    title: "when represented in programming languages,\nthey are <span class='rainbow'>object capabilities</span>",
     note: "possession of the object = possession of the authority",
-    code: `const fs = new FileSystem("/home/alice")
+    code: `const projectDir = await user.requestDirectory()
 
-fs.read("notes.txt")
-fs.write("notes.txt", "hello world")
-fs.list(".")`,
+projectDir.read("notes.txt")
+projectDir.write("notes.txt", "hello world")
+projectDir.list(".")`,
   },
 
   // ── 4. Distributed ──────────────────────────────────────────────────
   {
-    kind: "content",
-    title: "across processes.\nacross machines.",
-    body: `<p>the object travels — the authority travels with it</p>`,
+    kind: "code",
+    title: "crossing processes and machines,\nthey become <span class='rainbow'>distributed object capabilities</span>",
+    note: "the object travels — the authority travels with it",
+    code: `const friend = await user.requestContact()
+
+friend.send(projectDir)
+`,
   },
 
   // ── 5. Delegation ───────────────────────────────────────────────────
   {
     kind: "code",
-    title: "delegation",
+    title: "concept: <span class='rainbow'>delegation</span>",
     note: "alice passes it to bob. now bob has it.",
-    code: `const fs = new FileSystem("/home/alice")
-
-// pass the object — pass the authority
-bob.receive(fs)
-
-// bob has full access
-await fs.write("shared.txt", "hello")`,
+    code: `alice.on("message", (projectDir) => {
+  // bob has full access
+  projectDir.write("shared.txt", "hello")
+})
+`,
   },
 
   // ── 6. Attenuation ──────────────────────────────────────────────────
   {
     kind: "code",
-    title: "attenuation",
+    title: "concept: <span class='rainbow'>attenuation</span>",
     note: "wrap it. restrict it.",
-    code: `function readOnly(fs) {
-  return {
-    read: (path) => fs.read(path),
-    list: (path) => fs.list(path),
-    // write — intentionally omitted
+    code: `const projectDir = await user.requestDirectory()
+const { read, list } = projectDir
+
+// attenuate the read method
+const readReadMeOnly = (fileName) => {
+  if (fileName !== "README.md") {
+    throw new Error("read only")
   }
+  return projectDir.read(fileName)
 }
+const restrictedProjectDir = { read: readReadMeOnly, list }
 
-bob.receive(readOnly(fs))
-
-// bob.write(...)  — not even a method`,
+bob.send(restrictedProjectDir)
+`,
   },
 
   // ── 7. Revocation ───────────────────────────────────────────────────
   {
     kind: "code",
-    title: "revocation",
-    note: "a common form of attenuation — take it back.",
-    code: `const { proxy, revoke } = Proxy.revocable(fs, {})
+    title: "concept: <span class='rainbow'>revocation</span>",
+    note: "a common form of attenuation — a kill switch.",
+    code: `const { proxy, revoke } = Proxy.revocable(projectDir, {})
 
-charlie.receive(proxy)
+bob.send(proxy)
 
 // any time later
-revoke()
-
-// charlie.read(...)  — TypeError: revoked`,
+revoke()`,
   },
 
   // ── 8. Coarse-grained HTTP access ───────────────────────────────────
   {
     kind: "content",
-    title: "API keys are\nall-or-nothing",
-    body: `<p>giving CI your GitHub token to publish a single package —<br>it now has full repo and org access</p>`,
+    title: "API keys are often\nall-or-nothing",
+    body: `<p>you want to give CI an API key to perform one task —<br>but you accidentally gave an attacker full access to the API</p>`,
     note: "attenuation gives you scalpel precision instead",
   },
 
   // ── 9. Third-party handoff ──────────────────────────────────────────
   {
     kind: "code",
-    title: "third-party handoff",
-    note: "skip the re-auth dance",
-    code: `// HTTP: credentials re-sent at each hop
-//   serviceA → credentials → serviceB → re-auth → resourceC
-
-// ocap: just pass the reference
-serviceA.forward(resourceC, serviceB)
-
-// serviceB holds the capability — no re-auth needed`,
+    title: "feature: <span class='rainbow'>third-party handoff</span>",
+    note: "automatic direct connection to object host",
+    code: `alice.on("message", (projectDir) => {
+  // bob has full access
+  projectDir.write("shared.txt", "hello")
+  // carol will directly connect to the host of the projectDir obj
+  carol.send(projectDir)
+})
+`
   },
 
   // ── 10. Promise pipelining ──────────────────────────────────────────
   {
     kind: "code",
-    title: "promise pipelining",
+    title: "feature: <span class='rainbow'>promise pipelining</span>",
     note: "3 round trips → 1",
     code: `// naive: 3 sequential round trips
 const server  = await getServer()
@@ -136,13 +140,13 @@ const result = await getServer()
                      .call(args)`,
   },
 
-  // ── 11. Reality check ───────────────────────────────────────────────
-  {
-    kind: "content",
-    title: "infrastructure is\noptimized for HTTP",
-    body: `<p>the internet was built for dissemination —<br>serving documents to many clients at scale</p>`,
-    note: "not for passing authority between agents",
-  },
+  // // ── 11. Reality check ───────────────────────────────────────────────
+  // {
+  //   kind: "content",
+  //   title: "infrastructure is\noptimized for HTTP",
+  //   body: `<p>the internet was built for dissemination —<br>serving documents to many clients at scale</p>`,
+  //   note: "not for passing authority between agents",
+  // },
 
   // ── 12. Cap'n Proto ─────────────────────────────────────────────────
   {
@@ -150,11 +154,11 @@ const result = await getServer()
     title: "Cap'n Proto",
     body: `
       <ul>
-        <li>object references over the wire</li>
-        <li>promise pipelining built-in</li>
+        <li>object capabilites</li>
         <li>third-party handoff</li>
+        <li>promise pipelining</li>
         <li>performance-oriented binary serialization</li>
-        <li>compile-time schemas</li>
+        <li>compile-time schemas only (sad)</li>
       </ul>
     `,
   },
@@ -162,31 +166,41 @@ const result = await getServer()
   // ── 13. OCapN ───────────────────────────────────────────────────────
   {
     kind: "content",
-    title: "OCapN",
+    title: "<span class='rainbow'>OCapN</span>",
     body: `
       <ul>
-        <li>open protocol for distributed capabilities</li>
-        <li>schema-free</li>
-        <li>transport-agnostic</li>
-        <li>promise pipelining</li>
+        <li>object capabilites</li>
         <li>third-party handoff</li>
+        <li>promise pipelining</li>
+        <li>schema-free</li>
       </ul>
     `,
   },
 
   // ── 14. Security case study ─────────────────────────────────────────
+
+  {
+    kind: "title",
+    title: "case study:\n<span class='rainbow'>Ethereum smart contracts</span>",
+  },
+
   {
     kind: "content",
-    title: "most auth logic is custom.\nmost custom auth has bugs.",
+    title: "most <span class='rainbow'>smart contract code</span> is auth.\nmost auth logic <span class='rainbow'>is custom</span>.\nmost custom auth has <span class='rainbow'>bugs</span>.",
     body: `<p>the majority of Ethereum smart contract code —<br>and vulnerabilities — is hand-rolled authorization</p>`,
     note: "the Delegator framework replaces it with ocaps",
   },
 
-  // ── 15. AI Agents ───────────────────────────────────────────────────
+  // // ── 15. AI Agents ───────────────────────────────────────────────────
+  // {
+  //   kind: "content",
+  //   title: "give them only\nwhat they need",
+  //   body: `<p>an agent asked to read a file should not be able to delete it</p>`,
+  //   note: "principle of least authority, applied",
+  // },
+
   {
-    kind: "content",
-    title: "give them only\nwhat they need",
-    body: `<p>an agent asked to read a file should not be able to delete it</p>`,
-    note: "principle of least authority, applied",
+    kind: "title",
+    title: "demo:\n<span class='rainbow'>ai agent and ocaps</span>",
   },
 ];

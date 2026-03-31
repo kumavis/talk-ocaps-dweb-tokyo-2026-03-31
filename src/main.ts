@@ -7,6 +7,19 @@ let current = 0;
 let pendingIndex: number | null = null; // slide we're currently animating to
 let animId = 0;
 
+// ── Routing ───────────────────────────────────────────────────────────────────
+
+function indexFromHash(): number {
+  const n = parseInt(location.hash.slice(1), 10);
+  if (Number.isFinite(n) && n >= 1 && n <= slides.length) return n - 1;
+  return 0;
+}
+
+function updateHash(index: number): void {
+  const hash = `#${index + 1}`;
+  if (location.hash !== hash) history.pushState(null, "", hash);
+}
+
 // ── DOM helpers ───────────────────────────────────────────────────────────────
 
 const deck = document.getElementById("deck")!;
@@ -194,7 +207,7 @@ function buildSlideEl(slide: Slide): HTMLElement {
     orbitCanvas = canvas;
 
     inner.innerHTML = `
-      <div class="slide__eyebrow">ocaps / 2026</div>
+      ${slide.accent ? `<div class="slide__eyebrow">${slide.accent}</div>` : ""}
       <h1 class="slide__title">${titleHtml}</h1>
       ${slide.subtitle ? `<p class="slide__subtitle">${slide.subtitle}</p>` : ""}
     `;
@@ -236,7 +249,7 @@ function initDeck(): void {
   slides.forEach((slide, i) => {
     const el = buildSlideEl(slide);
     el.dataset.index = String(i);
-    if (i === 0) el.classList.add("is-active");
+    if (i === current) el.classList.add("is-active");
     deck.appendChild(el);
   });
 
@@ -336,6 +349,8 @@ function updateUI(): void {
   } else {
     stopOrbit();
   }
+
+  updateHash(current);
 }
 
 // ── Event listeners ───────────────────────────────────────────────────────────
@@ -363,5 +378,12 @@ document.addEventListener("touchend", (e) => {
 });
 
 // ── Boot ──────────────────────────────────────────────────────────────────────
+
+// Seed current slide from URL hash before building the deck.
+current = indexFromHash();
+
+window.addEventListener("popstate", () => {
+  goTo(indexFromHash());
+});
 
 initDeck();

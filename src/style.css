@@ -1,3 +1,13 @@
+/* ── Rainbow gradient text ──────────────────────────────────────────── */
+
+.rainbow {
+  background: linear-gradient(90deg, #ff0066, #ff8800, #ffee00, #00ff88, #00aaff, #8800ff);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  color: transparent;
+}
+
 /* ── Reset & tokens ─────────────────────────────────────────────────── */
 
 *, *::before, *::after {
